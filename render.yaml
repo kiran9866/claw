@@ -1,0 +1,34 @@
+# Render Blueprint for Claw — https://render.com/docs/blueprint-spec
+#
+# Plan: free.
+#
+# Trade-offs of the free tier on Render:
+#   • No persistent disk — the filesystem is ephemeral, so the SQLite file
+#     (DB_PATH below) is wiped on every deploy, restart, or dyno recycle.
+#     Fine for demos and preview sites; not suitable for real customer data.
+#   • Services spin down after ~15 minutes of inactivity. The next request
+#     wakes them up, which can take 30–60 seconds (a cold start).
+#
+# To upgrade to durable storage later:
+#   1. Change `plan: free` → `plan: starter`.
+#   2. Add back a `disk:` block mounted at /opt/render/project/src/data.
+#   3. Set DB_PATH to /opt/render/project/src/data/claw.db.
+# Render will redeploy, mount the disk, and your DB will persist across
+# restarts from that point on. (Note: data written on the free tier before
+# the upgrade is still lost — the upgrade doesn't migrate it.)
+
+services:
+  - type: web
+    name: claw
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_TOKEN
+        sync: false                                       # set manually in Render dashboard
+      - key: DB_PATH
+        value: ./data/claw.db
